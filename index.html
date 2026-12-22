@@ -593,60 +593,172 @@ function loadImage(src) {
   });
 }
 
+
 async function makePhotoStrip() {
-  const canvas = document.getElementById('resultCanvas');
-  const ctx = canvas.getContext('2d');
+    const canvas = document.getElementById("resultCanvas");
+    const ctx = canvas.getContext("2d");
 
-  canvas.width = 900;
-  canvas.height = 2400;
+    const FRAME_URL =
+        "https://kmcollege2540.github.io/km-christmas-photo-booth/christmas-frame.png";
 
-  ctx.fillStyle = '#0b3828';
-  ctx.fillRect(0, 0, 900, 2400);
+    try {
+        // โหลดกรอบภาพจริง
+        const frame = await loadImage(FRAME_URL);
 
-  // ขอบทอง
-  ctx.strokeStyle = '#d7b95e';
-  ctx.lineWidth = 18;
-  ctx.strokeRect(20, 20, 860, 2360);
+        // โหลดภาพถ่ายทั้ง 3 ภาพ
+        if (photos.length !== 3) {
+            throw new Error("ต้องถ่ายภาพให้ครบ 3 ภาพก่อน");
+        }
 
-  ctx.strokeStyle = '#f1df9b';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(42, 42, 816, 2316);
+        const photoImages = await Promise.all(
+            photos.map(src => loadImage(src))
+        );
 
-  // หัวภาพ
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#e8cf7c';
-  ctx.font = 'bold 46px Arial';
-  ctx.fillText('MERRY CHRISTMAS', 450, 112);
+        // ใช้ขนาดภาพกรอบเป็นขนาดต้นฉบับ
+        canvas.width = frame.naturalWidth;
+        canvas.height = frame.naturalHeight;
 
-  ctx.font = 'bold 30px Arial';
-  ctx.fillText('KM PHOTO BOOTH 2026', 450, 160);
+        const width = frame.naturalWidth;
+        const height = frame.naturalHeight;
 
-  // ภาพ 3 ช่อง
-  for (let i = 0; i < 3; i++) {
-    const img = await loadImage(photos[i]);
-    const y = 205 + i * 674;
+        // ตรวจหาพื้นที่โปร่งใสของกรอบภาพ
+        const tempCanvas = document.createElement("canvas");
+        tempCanvas.width = width;
+        tempCanvas.height = height;
 
-    ctx.fillStyle = '#d7b95e';
-    ctx.fillRect(88, y - 5, 724, 660);
+        const tempCtx = tempCanvas.getContext("2d", {
+            willReadFrequently: true
+        });
 
-    ctx.drawImage(img, 96, y + 3, 708, 642);
-  }
+        tempCtx.drawImage(frame, 0, 0);
 
-  ctx.fillStyle = '#e8cf7c';
-  ctx.font = 'bold 38px Arial';
-  ctx.fillText('HAPPY HOLIDAYS', 450, 2260);
+        const pixels = tempCtx.getImageData(
+            0, 0, width, height
+        ).data;
 
-  ctx.font = '26px Arial';
-  ctx.fillText('KM CHRISTMAS PHOTO BOOTH', 450, 2310);
+        const rows = [];
 
-  ctx.font = '22px Arial';
-  ctx.fillText('2026', 450, 2345);
+        for (let y = 0; y < height; y++) {
+            let minX = width;
+            let maxX = -1;
+            let count = 0;
 
-  drawStar(ctx, 70, 105, 17);
-  drawStar(ctx, 830, 105, 17);
-  drawStar(ctx, 70, 2280, 17);
-  drawStar(ctx, 830, 2280, 17);
+            for (
+                let x = Math.floor(width * 0.03);
+                x < Math.floor(width * 0.97);
+                x++
+            ) {
+                const alpha = pixels[(y * width + x) * 4 + 3];
+
+                if (alpha < 40) {
+                    minX = Math.min(minX, x);
+                    maxX = Math.max(maxX, x);
+                    count++;
+                }
+            }
+
+            if (count > width * 0.20) {
+                rows.push({
+                    y,
+                    minX,
+                    maxX
+                });
+            } else {
+                rows.push(null);
+            }
+        }
+
+        // รวมแถวที่เป็นช่องโปร่งใสให้เป็น 3 ช่อง
+        const regions = [];
+        let current = null;
+        let lastY = -10;
+
+        for (const row of rows) {
+            if (!row) continue;
+
+            if (!current || row.y - lastY > 8) {
+                if (current) regions.push(current);
+
+                current = {
+                    top: row.y,
+                    bottom: row.y,
+                    left: row.minX,
+                    right: row.maxX
+                };
+            } else {
+                current.bottom = row.y;
+                current.left = Math.min(current.left, row.minX);
+                current.right = Math.max(current.right, row.maxX);
+            }
+
+            lastY = row.y;
+        }
+
+        if (current) regions.push(current);
+
+        // คัดเฉพาะช่องที่มีขนาดเหมาะสม
+        const slots = regions.filter(region => {
+            const slotWidth = region.right - region.left;
+            const slotHeight = region.bottom - region.top;
+
+            return (
+                slotWidth > width * 0.25 &&
+                slotHeight > height * 0.08
+            );
+        }).sort((a, b) => a.top - b.top);
+
+        if (slots.length !== 3) {
+            throw new Error(
+                "ตรวจพบช่องโปร่งใส " + slots.length +
+                " ช่อง ต้องเป็น 3 ช่อง กรุณาตรวจสอบ christmas-frame.png"
+            );
+        }
+
+        // วาดภาพถ่ายลงในช่อง โดยรักษาสัดส่วนภาพ
+        function drawCover(img, slot) {
+            const x = slot.left;
+            const y = slot.top;
+            const w = slot.right - slot.left + 1;
+            const h = slot.bottom - slot.top + 1;
+
+            const scale = Math.max(
+                w / img.naturalWidth,
+                h / img.naturalHeight
+            );
+
+            const sw = w / scale;
+            const sh = h / scale;
+
+            const sx = (img.naturalWidth - sw) / 2;
+            const sy = (img.naturalHeight - sh) / 2;
+
+            ctx.drawImage(
+                img,
+                sx, sy, sw, sh,
+                x, y, w, h
+            );
+        }
+
+        // พื้นหลัง
+        ctx.clearRect(0, 0, width, height);
+
+        // วางภาพถ่ายทั้ง 3 ภาพ
+        for (let i = 0; i < 3; i++) {
+            drawCover(photoImages[i], slots[i]);
+        }
+
+        // วางกรอบ PNG ทับด้านบน
+        // ส่วนโปร่งใสจะเผยให้เห็นภาพถ่ายด้านล่าง
+        ctx.drawImage(frame, 0, 0, width, height);
+
+        console.log("สร้างภาพสำเร็จ ใช้กรอบ Christmas จริง");
+
+    } catch (error) {
+        console.error("Photo Booth Error:", error);
+        alert("ไม่สามารถสร้างภาพได้: " + error.message);
+    }
 }
+
 
 function drawStar(ctx, x, y, radius) {
   ctx.save();
