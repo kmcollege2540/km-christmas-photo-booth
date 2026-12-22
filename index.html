@@ -263,7 +263,7 @@ footer {
   </p>
 
   <div id="resultSection">
-    <canvas id="resultCanvas" width="900" height="2400"></canvas>
+    <canvas id="resultCanvas" width="876" height="2480"></canvas>
 
     <button id="downloadButton">⬇ ดาวน์โหลด PNG</button>
     <button id="saveButton">☁ บันทึกลง Google Drive</button>
@@ -615,11 +615,12 @@ async function makePhotoStrip() {
         );
 
         // ใช้ขนาดภาพกรอบเป็นขนาดต้นฉบับ
-        canvas.width = frame.naturalWidth;
-        canvas.height = frame.naturalHeight;
+        // กำหนดขนาดภาพสำหรับพิมพ์ 7.425 × 21 ซม.
+const width = 876;
+const height = 2480;
 
-        const width = frame.naturalWidth;
-        const height = frame.naturalHeight;
+canvas.width = width;
+canvas.height = height;
 
         // ตรวจหาพื้นที่โปร่งใสของกรอบภาพ
         const tempCanvas = document.createElement("canvas");
@@ -630,7 +631,7 @@ async function makePhotoStrip() {
             willReadFrequently: true
         });
 
-        tempCtx.drawImage(frame, 0, 0);
+        tempCtx.drawImage(frame, 0, 0, width, height);
 
         const pixels = tempCtx.getImageData(
             0, 0, width, height
