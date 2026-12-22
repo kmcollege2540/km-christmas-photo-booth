@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KM Christmas Photo Booth 2026</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+* { box-sizing:border-box; }
+
+body {
+  margin:0;
+  font-family:Arial,Tahoma,sans-serif;
+  background:#071b14;
+  color:white;
+}
+
+header {
+  text-align:center;
+  padding:25px 12px;
+  background:linear-gradient(135deg,#0b3828,#10271d);
+  border-bottom:3px solid #c9a64a;
+}
+
+header h1 {
+  color:#e6c76a;
+  margin:0 0 8px;
+  font-size:28px;
+}
+
+.container {
+  max-width:1100px;
+  margin:auto;
+  padding:20px;
+}
+
+.layout {
+  display:grid;
+  grid-template-columns:1.1fr .9fr;
+  gap:20px;
+  align-items:start;
+}
+
+.panel {
+  background:#10271e;
+  border:1px solid #8e783c;
+  border-radius:15px;
+  padding:18px;
+  margin-bottom:18px;
+}
+
+h2 {
+  color:#e6c76a;
+  font-size:21px;
+  margin:0 0 15px;
+}
+
+video {
+  width:100%;
+  aspect-ratio:4/3;
+  object-fit:contain;
+  background:#000;
+  border-radius:10px;
+  display:block;
+}
+
+select,button {
+  width:100%;
+  padding:13px;
+  border-radius:9px;
+  margin-top:10px;
+  font-size:15px;
+}
+
+select {
+  background:white;
+  color:#111;
+  border:1px solid #c9a64a;
+}
+
+button {
+  background:#c9a64a;
+  color:#10271e;
+  font-weight:bold;
+  border:0;
+  cursor:pointer;
+}
+
+button.secondary {
+  background:#315b46;
+  color:white;
+  border:1px solid #c9a64a;
+}
+
+button.danger {
+  background:#8d3434;
+  color:white;
+}
+
+button:disabled {
+  opacity:.45;
+  cursor:not-allowed;
+}
+
+.status {
+  color:#e6c76a;
+  text-align:center;
+  margin-top:12px;
+  min-height:22px;
+  overflow-wrap:anywhere;
+}
+
+label {
+  display:block;
+  margin-top:15px;
+  color:#e6c76a;
+}
+
+input[type=range] {
+  width:100%;
+  accent-color:#c9a64a;
+  margin-top:10px;
+}
+
+.slots {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:8px;
+}
+
+.slot {
+  aspect-ratio:1;
+  border:2px dashed #b99b4b;
+  border-radius:8px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  font-size:13px;
+  color:#d8c78e;
+}
+
+.slot img {
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+#resultSection { display:none; }
+
+#resultCanvas {
+  display:block;
+  width:100%;
+  background:white;
+  border-radius:8px;
+  margin-top:12px;
+}
+
+#qrcode {
+  background:white;
+  padding:12px;
+  width:fit-content;
+  margin:15px auto;
+  border-radius:8px;
+}
+
+.message {
+  color:#e6c76a;
+  text-align:center;
+  overflow-wrap:anywhere;
+}
+
+footer {
+  text-align:center;
+  color:#c7b77c;
+  padding:25px;
+}
+
+@media(max-width:800px) {
+  .layout { grid-template-columns:1fr; }
+  header h1 { font-size:22px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>KM CHRISTMAS PHOTO BOOTH 2026</h1>
+  <p>Christmas Memories · วิทยาลัยการอาชีพคำม่วง</p>
+</header>
+
+<div class="container">
+<div class="layout">
+
+<div>
+
+<section class="panel">
+  <h2>📷 กล้องถ่ายภาพ</h2>
+
+  <video id="video" autoplay muted playsinline></video>
+
+  <label for="cameraSelect">เลือกกล้อง</label>
+  <select id="cameraSelect">
+    <option value="">กำลังค้นหากล้อง...</option>
+  </select>
+
+  <button id="startButton">เปิดกล้อง</button>
+  <div id="cameraStatus" class="status">
+    กรุณาเปิดกล้องก่อนเริ่มถ่าย
+  </div>
+</section>
+
+<section class="panel">
+  <h2>⚙️ ปรับภาพ</h2>
+
+  <label>
+    ซูมภาพ <span id="zoomValue">1.0x</span>
+  </label>
+  <input id="zoom" type="range" min="1" max="2"
+    step="0.05" value="1">
+
+  <label>
+    เลื่อนภาพขึ้น / ลง
+    <span id="positionValue">0</span>
+  </label>
+  <input id="position" type="range"
+    min="-100" max="100" value="0">
+</section>
+
+<section class="panel">
+  <h2>🎄 ถ่ายภาพ 3 ช่อง</h2>
+
+  <div class="slots">
+    <div class="slot" id="slot1">ภาพที่ 1</div>
+    <div class="slot" id="slot2">ภาพที่ 2</div>
+    <div class="slot" id="slot3">ภาพที่ 3</div>
+  </div>
+
+  <div class="status" id="photoStatus">
+    ถ่ายภาพแล้ว 0 / 3 ภาพ
+  </div>
+
+  <button id="captureButton" disabled>📸 ถ่ายภาพ</button>
+  <button id="retakeButton" class="secondary" disabled>
+    ↩ ถ่ายภาพล่าสุดใหม่
+  </button>
+  <button id="resetButton" class="danger">
+    เริ่มถ่ายใหม่ทั้งหมด
+  </button>
+</section>
+
+</div>
+
+<div>
+<section class="panel">
+  <h2>🖼️ ภาพถ่ายของคุณ</h2>
+
+  <p class="message" id="previewMessage">
+    ถ่ายภาพให้ครบ 3 ช่องเพื่อสร้าง Photo Strip
+  </p>
+
+  <div id="resultSection">
+    <canvas id="resultCanvas" width="900" height="2400"></canvas>
+
+    <button id="downloadButton">⬇ ดาวน์โหลด PNG</button>
+    <button id="saveButton">☁ บันทึกลง Google Drive</button>
+    <button id="printButton" class="secondary">🖨 พิมพ์ภาพ</button>
+
+    <div class="status" id="saveStatus"></div>
+    <div id="qrcode"></div>
+    <div class="message" id="qrMessage">
+      QR Code จะแสดงหลังบันทึกภาพ
+    </div>
+  </div>
+</section>
+</div>
+
+</div>
+</div>
+
+<footer>KM Christmas Photo Booth 2026</footer>
+
+<script>
+// ========================================
+// ตั้งค่า URL ของ Google Apps Script
+// ========================================
+const GAS_URL = 'ใส่_URL_WEB_APP_ที่ลงท้ายด้วย_exec_ตรงนี้';
+
+// ========================================
+// ตัวแปรระบบ
+// ========================================
+const video = document.getElementById('video');
+const cameraSelect = document.getElementById('cameraSelect');
+
+let stream = null;
+let cameraReady = false;
+let photos = [];
+let busy = false;
+
+const zoomInput = document.getElementById('zoom');
+const positionInput = document.getElementById('position');
+
+zoomInput.addEventListener('input', () => {
+  document.getElementById('zoomValue').textContent =
+    Number(zoomInput.value).toFixed(2) + 'x';
+});
+
+positionInput.addEventListener('input', () => {
+  document.getElementById('positionValue').textContent =
+    positionInput.value;
+});
+
+// ========================================
+// ค้นหากล้อง
+// ========================================
+async function refreshCameraList(preferIvcam = false) {
+  const devices = await navigator.mediaDevices.enumerateDevices();
+
+  const cameras = devices.filter(
+    device => device.kind === 'videoinput'
+  );
+
+  const previous = cameraSelect.value;
+
+  cameraSelect.innerHTML = '';
+
+  cameras.forEach((camera, index) => {
+    const option = document.createElement('option');
+    option.value = camera.deviceId;
+    option.textContent =
+      camera.label || 'Camera ' + (index + 1);
+    cameraSelect.appendChild(option);
+  });
+
+  if (!cameras.length) {
+    cameraSelect.innerHTML =
+      '<option value="">ไม่พบกล้อง</option>';
+    return;
+  }
+
+  if (cameras.some(c => c.deviceId === previous)) {
+    cameraSelect.value = previous;
+  } else if (preferIvcam) {
+    const ivcam = cameras.find(
+      c => /ivcam|e2esoft/i.test(c.label)
+    );
+
+    cameraSelect.value =
+      ivcam ? ivcam.deviceId : cameras[0].deviceId;
+  }
+}
+
+// ========================================
+// เปิดกล้อง
+// ========================================
+async function startCamera() {
+  const status = document.getElementById('cameraStatus');
+
+  try {
+    if (!navigator.mediaDevices ||
+        !navigator.mediaDevices.getUserMedia) {
+      throw new Error(
+        'ไม่สามารถเรียกกล้องได้ กรุณาใช้ Chrome ผ่าน HTTPS'
+      );
+    }
+
+    status.textContent = 'กำลังเชื่อมต่อกล้อง...';
+
+    if (stream) {
+      stream.getTracks().forEach(track => track.stop());
+      stream = null;
+    }
+
+    // ขอสิทธิ์กล้องก่อน เพื่อให้ Chrome เปิดเผยชื่อกล้อง
+    if (!cameraSelect.value) {
+      const temporary = await navigator.mediaDevices.getUserMedia({
+        video: true,
+        audio: false
+      });
+
+      temporary.getTracks().forEach(track => track.stop());
+
+      await refreshCameraList(true);
+    }
+
+    const deviceId = cameraSelect.value;
+
+    const constraints = {
+      audio: false,
+      video: deviceId
+        ? {
+            deviceId: { exact: deviceId },
+            width: { ideal: 1280 },
+            height: { ideal: 960 }
+          }
+        : true
+    };
+
+    stream = await navigator.mediaDevices.getUserMedia(
+      constraints
+    );
+
+    video.srcObject = stream;
+    video.muted = true;
+    video.playsInline = true;
+
+    await video.play();
+
+    cameraReady = true;
+
+    await refreshCameraList(false);
+
+    status.textContent = 'เชื่อมต่อกล้องสำเร็จ';
+    document.getElementById('captureButton').disabled = false;
+
+  } catch (error) {
+    cameraReady = false;
+
+    status.textContent =
+      error.name + ': ' + error.message;
+
+    document.getElementById('captureButton').disabled = true;
+  }
+}
+
+document.getElementById('startButton')
+  .addEventListener('click', startCamera);
+
+cameraSelect.addEventListener('change', () => {
+  if (cameraSelect.value) startCamera();
+});
+
+// ========================================
+// ถ่ายภาพ
+// ========================================
+function capturePhoto() {
+  if (!cameraReady || !video.videoWidth) {
+    alert('กรุณาเปิดกล้องก่อน');
+    return;
+  }
+
+  if (photos.length >= 3) return;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 900;
+  canvas.height = 700;
+
+  const ctx = canvas.getContext('2d');
+
+  const sw = video.videoWidth;
+  const sh = video.videoHeight;
+
+  const zoom = Number(zoomInput.value);
+  const position = Number(positionInput.value);
+
+  const targetRatio = canvas.width / canvas.height;
+  const sourceRatio = sw / sh;
+
+  let cropWidth, cropHeight;
+
+  if (sourceRatio > targetRatio) {
+    cropHeight = sh / zoom;
+    cropWidth = cropHeight * targetRatio;
+  } else {
+    cropWidth = sw / zoom;
+    cropHeight = cropWidth / targetRatio;
+  }
+
+  const cropX = (sw - cropWidth) / 2;
+  const maxY = sh - cropHeight;
+
+  const cropY = Math.max(
+    0,
+    Math.min(
+      maxY,
+      maxY / 2 + position / 100 * maxY / 2
+    )
+  );
+
+  ctx.drawImage(
+    video,
+    cropX, cropY, cropWidth, cropHeight,
+    0, 0, canvas.width, canvas.height
+  );
+
+  photos.push(canvas.toDataURL('image/jpeg', 0.92));
+
+  updateSlots();
+
+  document.getElementById('photoStatus').textContent =
+    'ถ่ายภาพแล้ว ' + photos.length + ' / 3 ภาพ';
+
+  document.getElementById('retakeButton').disabled = false;
+
+  if (photos.length === 3) {
+    makePhotoStrip();
+
+    document.getElementById('resultSection').style.display = 'block';
+    document.getElementById('captureButton').disabled = true;
+
+    document.getElementById('previewMessage').textContent =
+      'ถ่ายภาพครบแล้ว';
+  }
+}
+
+document.getElementById('captureButton')
+  .addEventListener('click', capturePhoto);
+
+// ========================================
+// แสดงภาพตัวอย่าง
+// ========================================
+function updateSlots() {
+  for (let i = 0; i < 3; i++) {
+    const slot = document.getElementById('slot' + (i + 1));
+
+    slot.innerHTML = '';
+
+    if (photos[i]) {
+      const img = document.createElement('img');
+      img.src = photos[i];
+      img.alt = 'ภาพที่ ' + (i + 1);
+      slot.appendChild(img);
+    } else {
+      slot.textContent = 'ภาพที่ ' + (i + 1);
+    }
+  }
+}
+
+// ========================================
+// ถ่ายภาพล่าสุดใหม่
+// ========================================
+document.getElementById('retakeButton')
+  .addEventListener('click', () => {
+    if (!photos.length) return;
+
+    photos.pop();
+    resetResult();
+    updateSlots();
+
+    document.getElementById('photoStatus').textContent =
+      'ถ่ายภาพแล้ว ' + photos.length + ' / 3 ภาพ';
+
+    document.getElementById('captureButton').disabled =
+      !cameraReady;
+
+    document.getElementById('retakeButton').disabled =
+      photos.length === 0;
+  });
+
+// ========================================
+// เริ่มใหม่ทั้งหมด
+// ========================================
+document.getElementById('resetButton')
+  .addEventListener('click', () => {
+    photos = [];
+    resetResult();
+    updateSlots();
+
+    document.getElementById('photoStatus').textContent =
+      'ถ่ายภาพแล้ว 0 / 3 ภาพ';
+
+    document.getElementById('captureButton').disabled =
+      !cameraReady;
+
+    document.getElementById('retakeButton').disabled = true;
+  });
+
+function resetResult() {
+  document.getElementById('resultSection').style.display = 'none';
+  document.getElementById('qrcode').innerHTML = '';
+  document.getElementById('saveStatus').textContent = '';
+  document.getElementById('qrMessage').textContent =
+    'QR Code จะแสดงหลังบันทึกภาพ';
+
+  document.getElementById('previewMessage').textContent =
+    'ถ่ายภาพให้ครบ 3 ช่องเพื่อสร้าง Photo Strip';
+}
+
+// ========================================
+// สร้าง Photo Strip
+// ========================================
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+async function makePhotoStrip() {
+  const canvas = document.getElementById('resultCanvas');
+  const ctx = canvas.getContext('2d');
+
+  canvas.width = 900;
+  canvas.height = 2400;
+
+  ctx.fillStyle = '#0b3828';
+  ctx.fillRect(0, 0, 900, 2400);
+
+  // ขอบทอง
+  ctx.strokeStyle = '#d7b95e';
+  ctx.lineWidth = 18;
+  ctx.strokeRect(20, 20, 860, 2360);
+
+  ctx.strokeStyle = '#f1df9b';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(42, 42, 816, 2316);
+
+  // หัวภาพ
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#e8cf7c';
+  ctx.font = 'bold 46px Arial';
+  ctx.fillText('MERRY CHRISTMAS', 450, 112);
+
+  ctx.font = 'bold 30px Arial';
+  ctx.fillText('KM PHOTO BOOTH 2026', 450, 160);
+
+  // ภาพ 3 ช่อง
+  for (let i = 0; i < 3; i++) {
+    const img = await loadImage(photos[i]);
+    const y = 205 + i * 674;
+
+    ctx.fillStyle = '#d7b95e';
+    ctx.fillRect(88, y - 5, 724, 660);
+
+    ctx.drawImage(img, 96, y + 3, 708, 642);
+  }
+
+  ctx.fillStyle = '#e8cf7c';
+  ctx.font = 'bold 38px Arial';
+  ctx.fillText('HAPPY HOLIDAYS', 450, 2260);
+
+  ctx.font = '26px Arial';
+  ctx.fillText('KM CHRISTMAS PHOTO BOOTH', 450, 2310);
+
+  ctx.font = '22px Arial';
+  ctx.fillText('2026', 450, 2345);
+
+  drawStar(ctx, 70, 105, 17);
+  drawStar(ctx, 830, 105, 17);
+  drawStar(ctx, 70, 2280, 17);
+  drawStar(ctx, 830, 2280, 17);
+}
+
+function drawStar(ctx, x, y, radius) {
+  ctx.save();
+  ctx.fillStyle = '#f3d77b';
+  ctx.beginPath();
+
+  for (let i = 0; i < 10; i++) {
+    const angle = Math.PI / 5 * i - Math.PI / 2;
+    const r = i % 2 === 0 ? radius : radius * 0.42;
+    const px = x + Math.cos(angle) * r;
+    const py = y + Math.sin(angle) * r;
+
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+// ========================================
+// ดาวน์โหลดภาพ
+// ========================================
+document.getElementById('downloadButton')
+  .addEventListener('click', () => {
+    const link = document.createElement('a');
+    link.download = 'KM_Christmas_Photo_2026.png';
+    link.href = document.getElementById('resultCanvas')
+      .toDataURL('image/png');
+    link.click();
+  });
+
+// ========================================
+// ส่งภาพไป Apps Script แบบ no-cors
+// แล้วตรวจสอบผลด้วย JSONP
+// ========================================
+function checkSaveStatus(requestId) {
+  return new Promise((resolve, reject) => {
+    const callbackName =
+      'kmCallback_' + requestId.replace(/[^a-zA-Z0-9_]/g, '');
+
+    const script = document.createElement('script');
+
+    let finished = false;
+
+    const timer = setTimeout(() => {
+      finish();
+      reject(new Error('รอผลการบันทึกนานเกินไป'));
+    }, 12000);
+
+    function finish() {
+      if (finished) return;
+      finished = true;
+
+      clearTimeout(timer);
+      delete window[callbackName];
+      script.remove();
+    }
+
+    window[callbackName] = function(result) {
+      finish();
+      resolve(result);
+    };
+
+    script.onerror = function() {
+      finish();
+      reject(new Error('ตรวจสอบผลการบันทึกไม่ได้'));
+    };
+
+    script.src =
+      GAS_URL +
+      '?action=status&id=' +
+      encodeURIComponent(requestId) +
+      '&callback=' + callbackName;
+
+    document.body.appendChild(script);
+  });
+}
+
+async function saveToDrive() {
+  if (busy) return;
+
+  if (!GAS_URL.startsWith('https://script.google.com/') ||
+      !GAS_URL.endsWith('/exec')) {
+    alert('กรุณาใส่ URL Google Apps Script ในตัวแปร GAS_URL ก่อน');
+    return;
+  }
+
+  busy = true;
+
+  const button = document.getElementById('saveButton');
+  const status = document.getElementById('saveStatus');
+
+  button.disabled = true;
+  status.textContent = 'กำลังส่งภาพไป Google Drive...';
+
+  try {
+    const requestId =
+      'KM_' + Date.now() + '_' +
+      Math.random().toString(36).slice(2, 10);
+
+    const image = document.getElementById('resultCanvas')
+      .toDataURL('image/png');
+
+    const response = await fetch(GAS_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: {
+        'Content-Type': 'text/plain;charset=UTF-8'
+      },
+      body: JSON.stringify({
+        requestId: requestId,
+        image: image
+      })
+    });
+
+    // รอให้ Apps Script ประมวลผล แล้วถามสถานะ
+    let result = { pending: true };
+
+    for (let i = 0; i < 20; i++) {
+      await new Promise(resolve => setTimeout(resolve, 1500));
+
+      result = await checkSaveStatus(requestId);
+
+      if (!result.pending) break;
+    }
+
+    if (!result.success) {
+      throw new Error(result.error || 'ไม่สามารถบันทึกภาพได้');
+    }
+
+    status.textContent = 'บันทึกภาพสำเร็จ: ' + result.fileName;
+
+    document.getElementById('qrcode').innerHTML = '';
+
+    if (typeof QRCode === 'undefined') {
+      document.getElementById('qrMessage').textContent =
+        'โหลดระบบ QR Code ไม่สำเร็จ';
+    } else {
+      new QRCode(document.getElementById('qrcode'), {
+        text: result.viewUrl,
+        width: 200,
+        height: 200,
+        correctLevel: QRCode.CorrectLevel.H
+      });
+
+      document.getElementById('qrMessage').textContent =
+        'สแกน QR Code เพื่อเปิดภาพที่บันทึก';
+    }
+
+  } catch (error) {
+    status.textContent = 'บันทึกไม่สำเร็จ: ' + error.message;
+  } finally {
+    busy = false;
+    button.disabled = false;
+  }
+}
+
+document.getElementById('saveButton')
+  .addEventListener('click', saveToDrive);
+
+// ========================================
+// พิมพ์ภาพ
+// ========================================
+document.getElementById('printButton')
+  .addEventListener('click', () => {
+    const imageUrl = document.getElementById('resultCanvas')
+      .toDataURL('image/png');
+
+    const win = window.open('', '_blank');
+
+    if (!win) {
+      alert('กรุณาอนุญาต Popup เพื่อพิมพ์ภาพ');
+      return;
+    }
+
+    win.document.write(`
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>KM Christmas Photo</title>
+        <style>
+          body { margin:0; text-align:center; }
+          img { width:100%; height:auto; }
+        </style>
+      </head>
+      <body>
+        <img src="${imageUrl}" onload="window.print()">
+      </body>
+      </html>
+    `);
+
+    win.document.close();
+  });
+
+// ========================================
+// เริ่มต้น
+// ========================================
+window.addEventListener('load', async () => {
+  try {
+    await refreshCameraList(false);
+  } catch (error) {
+    document.getElementById('cameraStatus').textContent =
+      'กดเปิดกล้องเพื่ออนุญาตการใช้งาน';
+  }
+});
+</script>
+
+</body>
+</html>
